@@ -1,5 +1,5 @@
 /**
- * Shared test harness for snapdom-pro.
+ * Shared test harness for snapdom-vector.
  *
  * Everything here was lifted verbatim out of test/verify.mjs, which was the only
  * suite in the repo and therefore owned helpers that are not about PDFs at all: the
@@ -22,7 +22,6 @@
  */
 import path from 'node:path'
 import fs from 'node:fs'
-import { createRequire } from 'node:module'
 
 /** CSS px → PDF points (96dpi → 72dpi). */
 export const PT = 0.75
@@ -149,16 +148,12 @@ export function report(rs = results, { scope = '', setExitCode = true } = {}) {
 // ——— browser ——————————————————————————————————————————————————
 
 /**
- * Playwright, devDependency first. The sibling snapdom checkout is a fallback for a
- * workspace whose install has not happened yet, never the thing a suite depends on.
- * @param {string} root the repo root, whose sibling `../snapdom` is the fallback
+ * Playwright's Chromium, from this repo's devDependencies (pinned to an exact version:
+ * the browser build is part of the fixture).
  * @returns {Promise<import('playwright').BrowserType>} chromium
  */
-export async function loadChromium(root) {
-  // Own node_modules first. The fallback is the snapdom checkout, which lives
-  // beside the org folder rather than beside this repository — two levels up.
-  const { chromium } = await import('playwright').catch(() =>
-    createRequire(path.join(root, '..', '..', 'snapdom', 'package.json'))('playwright'))
+export async function loadChromium() {
+  const { chromium } = await import('playwright')
   return chromium
 }
 

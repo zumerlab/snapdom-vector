@@ -118,7 +118,7 @@ const BASELINE_FILE = path.join(ROOT, 'test', 'vector-baselines.json')
 // flat `results[]` with a fixed 2-decimal `fmt`, and this suite needs per-case
 // nesting plus a `fmt` that keeps 0.019 apart from 0.043. Sharing it would round the
 // pixel-diff details into uselessness and drop `runVector`'s reentrancy.
-const chromium = await loadChromium(ROOT)
+const chromium = await loadChromium()
 
 /**
  * The pages this suite walks. `select` is where the fixture list lives and `target`

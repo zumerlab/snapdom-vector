@@ -1,0 +1,9 @@
+node_modules/
+# Build output: prepack rebuilds it (build.mjs).
+dist/
+# What the suites write: reports, SVGs, screenshots.
+out/
+# Local research runs, never published.
+bench/
+*.tgz
+.DS_Store

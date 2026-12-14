@@ -23,7 +23,6 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { serve } from '../test/serve.mjs'
@@ -32,7 +31,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 // The product pages are public content and live with the site, in the sibling
 // snapdom checkout that builds snapdom.dev. Only this generator stays here, because
 // producing the samples needs the engine.
-const SITE = path.join(HERE, '..', '..', '..', 'snapdom', 'docs', 'plugins', 'vector')
+const SITE = path.join(HERE, '..', '..', 'snapdom', 'docs', 'plugins', 'vector')
 const OUT = path.join(SITE, 'samples')
 const ASSETS = path.join(SITE, 'assets')
 const PAGE = path.join(SITE, 'index.html')
@@ -40,9 +39,7 @@ const PAGE = path.join(SITE, 'index.html')
 /** Set once, when `xmllint` turns out not to be installed. */
 let xmllintMissing = false
 
-const require = createRequire(path.join(HERE, '..', 'package.json'))
-const { chromium } = await import('playwright').catch(() =>
-  require(path.join(HERE, '..', '..', '..', 'snapdom', 'node_modules', 'playwright')))
+const { chromium } = await import('playwright')
 
 /**
  * `page` is the demo that carries the fixture, `fixture` its element id, `file` the

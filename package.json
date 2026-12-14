@@ -6,9 +6,20 @@
   "scripts": {
     "build": "node build.mjs",
     "prepack": "node build.mjs",
+    "test": "npm run test:vector && npm run test:h2d && npm run test:plugin && npm run test:mathml",
+    "test:vector": "node test/verify-vector.mjs",
+    "test:h2d": "node test/verify-h2d.mjs",
+    "test:plugin": "node test/verify-plugin.mjs",
+    "test:mathml": "node test/verify-mathml.mjs",
+    "test:vector:update": "node test/verify-vector.mjs --update",
+    "test:next": "SNAPDOM_V3_DIR=../snapdom npm test",
+    "demo": "node test/serve.mjs",
+    "check": "node scripts/check-pack.mjs",
     "bump:dry": "npx @zumerbox/bump -d",
     "bump": "npx @zumerbox/bump && npx @zumerbox/changelog",
-    "release": "git add package.json CHANGELOG.md ../../package-lock.json && git commit -m \"Bumped vector version\" && git push"
+    "release": "git add CHANGELOG.md && git commit -m \"Bumped version\" && git push --follow-tags",
+    "publish:latest": "npm test && npm run check && npm publish --access public",
+    "publish:dev": "node scripts/publish-dev.mjs"
   },
   "main": "./dist/snapdom-vector.mjs",
   "module": "./dist/snapdom-vector.mjs",
@@ -37,17 +48,21 @@
     "dom-capture",
     "svg",
     "figma",
-    "vector"
+    "vector",
+    "html-to-svg",
+    "dom-to-svg",
+    "html-to-figma",
+    "editable-svg",
+    "browser"
   ],
   "author": "Juan Martin Muda",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zumerlab/snapdom.git",
-    "directory": "packages/vector"
+    "url": "git+https://github.com/zumerlab/snapdom-vector.git"
   },
   "bugs": {
-    "url": "https://github.com/zumerlab/snapdom/issues"
+    "url": "https://github.com/zumerlab/snapdom-vector/issues"
   },
   "homepage": "https://snapdom.dev/plugins/vector/",
   "funding": {
@@ -58,7 +73,10 @@
     "@zumer/snapdom": "^3.8.3"
   },
   "devDependencies": {
-    "@zumer/snapdom": "file:../.."
+    "@zumer/snapdom": "3.10.1",
+    "esbuild": "^0.28.1",
+    "playwright": "1.55.1",
+    "typescript": "^7.0.2"
   },
   "sideEffects": false
 }

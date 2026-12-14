@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // this suite judge the bundle of THIS source, never a stale one left in the working tree.
 await buildVector({ logLevel: 'silent' })
 const server = await serve(0)
-const browser = await (await loadChromium(ROOT)).launch()
+const browser = await (await loadChromium()).launch()
 try {
   const page = await browser.newPage()
   // toFigma() writes the clipboard, and the check reads it back.

@@ -10,7 +10,7 @@
  * `dist/` is gitignored, like the core's: `prepack` runs this, so a publish from a
  * clean checkout cannot ship a package.json that points at a file that is not there.
  *
- *   node packages/vector/build.mjs
+ *   node build.mjs
  */
 import { build } from 'esbuild'
 import { readFileSync } from 'node:fs'

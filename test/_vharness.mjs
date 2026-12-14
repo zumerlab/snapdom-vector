@@ -5,7 +5,7 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const ROOT = '/Users/martin/GitHub/zumerlab/snapdom-pro'
+const ROOT = path.resolve(import.meta.dirname, '..')
 const OUT = path.join(ROOT, 'out/vector')
 const BASE = 'http://localhost:4321/demo/vector.html'
 const FIXTURES = ['fx-card', 'fx-type', 'fx-ui', 'fx-table', 'fx-z']

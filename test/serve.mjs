@@ -15,7 +15,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 //                 EXPORT rather than a render hook — `demo/capture-check.html` is
 //                 the one left here since the PDF product moved to its own
 //                 repository, and it is why this mount survives.
-//   /snapdom-v3/  packages/vector, svd and the Figma payload. The vector engine
+//   /snapdom-v3/  the vector engine, svd and the Figma payload. The vector engine
 //                 walks the CLONE a render hook hands it, and that clone has to be
 //                 v3's: measured against the 2.x line the vector suite gives 683/693
 //                 and the ten failures are all fidelity.
@@ -31,13 +31,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // A checkout of the `v2` branch beside this repository. Only the comparison pages mount
 // it; the suites import the v3 line below.
 const SNAPDOM_V2 = path.resolve(process.env.SNAPDOM_V2_DIR || process.env.SNAPDOM_DIR ||
-  path.resolve(ROOT, '../../..', 'snapdom-v2'))
+  path.resolve(ROOT, '..', 'snapdom-v2'))
 // The v3 line is the exact `@zumer/snapdom` release pinned in devDependencies: the
-// published package a buyer installs. A sibling checkout used to be the default and
+// published package a user installs. `SNAPDOM_V3_DIR` points the suites at another one,
+// e.g. a checkout of the core's main (`npm run test:next`). A sibling checkout used to be the default and
 // it moved under the suite; on 5 Aug 2026 its `dist/` was rebuilt from another
 // branch, silently removing the plugin system every capture here depends on.
 const SNAPDOM_V3 = path.resolve(process.env.SNAPDOM_V3_DIR ||
-  path.resolve(ROOT, '../..'))
+  path.resolve(ROOT, 'node_modules', '@zumer', 'snapdom'))
 
 /** The engine lines a page can ask for, by mount prefix. */
 export const ENGINES = {
@@ -53,7 +54,7 @@ export const ENGINES = {
 const MOUNTS = [
   { prefix: ENGINES.v2.prefix, dir: ENGINES.v2.dir, what: ENGINES.v2.what },
   { prefix: ENGINES.v3.prefix, dir: ENGINES.v3.dir, what: ENGINES.v3.what },
-  { prefix: '/', dir: ROOT, what: 'snapdom-pro (vector)' },
+  { prefix: '/', dir: ROOT, what: 'snapdom-vector' },
 ]
 
 const TYPES = {
@@ -75,7 +76,7 @@ function resolve(url) {
     if (!url.startsWith(mount.prefix)) continue
     const rest = url.slice(mount.prefix.length - 1) || '/'
     const file = path.join(mount.dir, rest === '/' && mount.dir === ROOT ? 'demo/vector.html' : rest)
-    // Containment, not prefix: `/../snapdom-pro-secret/x` also startsWith(ROOT).
+    // Containment, not prefix: `/../snapdom-vector-secret/x` also startsWith(ROOT).
     if (!file.startsWith(mount.dir + path.sep)) return null
     return { file, mount }
   }
