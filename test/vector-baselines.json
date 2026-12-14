@@ -1,7 +1,7 @@
 {
   "_comment": "Measured values for test/verify-vector.mjs. Regenerate with `node test/verify-vector.mjs --update`. The diff thresholds are NOT invented: `diffLimit` is the measured `diffMean` with 40% + 0.6 of headroom, `diffBadLimit` the measured `diffBad` with 100% + 0.004, `diffTileLimit` the measured `diffTile` with 35% + 2, and `msLimit` is 2.5× the measured median (floor +5ms). Measured on the provenance machine over repeated quiet runs: diffMean, diffBad, diffTile, nodes, nodeRatio, grades and svgBytes are BIT-IDENTICAL run to run (sd = 0.000000 over 5 runs), so their headroom is not absorbing local noise — it is cross-machine font rasterisation, and nothing else. `ms` is the only metric that moves: sd ≤0.3ms quiet, and ×1.0–1.14 with the raster suite‘s own Chromium running alongside, which is why 2.5× is generous and the previous +30ms floor was not a threshold at all (it let a 7× regression on a 4ms fixture pass in silence). `diffTile` is the worst 32×32px tile and exists because `diffMean` is a whole-box average that divides local damage by the whole picture; neither one caught CONIC_WEDGES 128→12, `svgBytes` did. `codes` is the exact set of diagnostic codes the capture emitted: a code appearing or disappearing fails the suite until a human accepts it with --update, because a new code is a new degradation and a vanished one is a claim that something got better. `why` is the only field here a human writes; --update carries it over instead of overwriting it. See `_provenance` for where these numbers were taken — a threshold without provenance is noise a year from now.",
   "_provenance": {
-    "generatedAt": "2026-12-14T19:58:13.525Z",
+    "generatedAt": "2026-12-14T20:07:51.998Z",
     "os": "Darwin 27.0.0 arm64",
     "cpu": "Apple M5 × 10",
     "memoryGb": 24,
@@ -182,14 +182,13 @@
         "A": 29,
         "E": 6
       },
-      "diffMean": 3.139,
-      "diffBad": 0.04849,
-      "diffTile": 19.32,
-      "ms": 9,
-      "svgBytes": 13392,
+      "diffMean": 2.544,
+      "diffBad": 0.0289,
+      "diffTile": 19.4,
+      "ms": 6,
+      "svgBytes": 13472,
       "codes": [
         "B4.anonymous-block",
-        "B4.counter-misnumbered",
         "B4.list-marker-synthesized",
         "capture.root-paint-restored",
         "collect.text",
@@ -200,10 +199,10 @@
         "emit.svg.text-per-line",
         "text.tracking-may-be-ignored"
       ],
-      "diffLimit": 4.995,
-      "diffBadLimit": 0.10098,
-      "diffTileLimit": 28.08,
-      "msLimit": 23
+      "diffLimit": 4.162,
+      "diffBadLimit": 0.0618,
+      "diffTileLimit": 28.19,
+      "msLimit": 15
     },
     "challenges/fx-svg": {
       "nodes": 19,
@@ -698,5 +697,7 @@
       "why": "vector/fx-font entro al corpus: el fixture del font collector, todo texto a 14.5px con parrafo justificado, diffMean 8.62 — el mas alto de la suite y medido en una pagina de render SIN hojas de estilo, donde solo renderiza bien porque los bytes de la fuente viajan en el SVG. Los 19 casos previos quedaron bit-identicos (2.659); el promedio subio solo porque el conjunto crecio con un caso deliberadamente dificil.",
       "escapeHatch": "Si el corpus sube de nuevo SIN que cambie el conjunto de casos, eso si es una regresion: mirar los diffMean por caso contra este registro."
     }
-  ]
+  ],
+  "_corpusDiffMean": 1.67,
+  "_corpusDiffCases": 20
 }
