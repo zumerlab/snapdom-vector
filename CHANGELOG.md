@@ -1,5 +1,26 @@
 # Vector changes
 
+## [1.0.5](https://github.com/zumerlab/snapdom-vector/compare/v1.0.4...v1.0.5)
+
+> 14 December 2026
+
+**Fixes**
+
+- **vector:** a husk of the frosted backdrop copy is not reported as lost content [`239125d`](https://github.com/zumerlab/snapdom-vector/commit/239125d8d562cce645258a8287f0168e989dc6da)
+
+**Docs**
+
+- a README for users, and the repository as it is now [`7d4b336`](https://github.com/zumerlab/snapdom-vector/commit/7d4b3362f2d4bea1e6091b638eea29ab36ab506c)
+- the contract links the types file of this package [`8632267`](https://github.com/zumerlab/snapdom-vector/commit/863226795875cd33fda1311090a4a49428a56fcf)
+
+**Tests**
+
+- re-record fx-list against SnapDOM 3.10.1 [`eee7cd3`](https://github.com/zumerlab/snapdom-vector/commit/eee7cd3bc5e660299efb542ad0308de5fd410bde)
+
+**Chores**
+
+- stand alone as its own repository [`3f958a3`](https://github.com/zumerlab/snapdom-vector/commit/3f958a353414690093e6dfb14faed0ad04a2a7bc)
+
 ## 1.0.4
 
 > 24 November 2026
