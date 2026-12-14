@@ -130,7 +130,7 @@ Two prices, both paid deliberately:
 All modules are ESM, `.js`, no TypeScript, no build step. JSDoc for types.
 Files under `src/css/` MUST be importable from Node with no DOM access.
 
-### `packages/svd/src/schema.js`
+### `svd/schema.js`
 
 ```js
 /** @returns {{ok: boolean, errors: string[]}} */
@@ -162,7 +162,7 @@ matrix can still name what it dropped, and a diagnostic that cannot name the
 function is not much of a diagnostic. `backdrop` distinguishes `filter` from
 `backdrop-filter`: the two recolour different pixels.
 
-### `packages/vector/src/css/color.js`
+### `src/css/color.js`
 
 ```js
 /** Any CSS color string -> [r,g,b,a] floats 0..1 sRGB. Null if unparseable. */
@@ -177,7 +177,7 @@ and `oklch()`/`lab()`/`color()` by round-tripping through a canvas 2D context wh
 DOM is present, falling back to a documented approximation when not. Gamut-map by
 chroma reduction, never per-channel clipping.
 
-### `packages/vector/src/css/gradient.js`
+### `src/css/gradient.js`
 
 ```js
 /**
@@ -216,7 +216,7 @@ Color-stop hints resampled to 8–16 stops. `transparent` replaced by `rgba(R,G,
 of the neighbouring stop (this fixes premultiplication artifacts). `repeating-*`
 unrolled up to K=64. Record every approximation in `notes`.
 
-### `packages/vector/src/css/shadow.js`
+### `src/css/shadow.js`
 
 ```js
 /**
@@ -233,7 +233,7 @@ destructures the shadows must not be able to drop the reasons by accident. A
 shadow that names no color *is* `currentColor`, and only the caller knows it —
 pass `cs.color` or the shadow comes out declared-black.
 
-### `packages/vector/src/css/radius.js`
+### `src/css/radius.js`
 
 ```js
 /** @returns {[[number,number],[number,number],[number,number],[number,number]]} tl,tr,br,bl as [rx,ry] */
@@ -242,7 +242,7 @@ export function parseRadii (cs, w, h)
 Percentages resolved against the box. **Apply the CSS overlap scale factor `f`**
 (CSS Backgrounds §5.5) when adjacent radii exceed a side.
 
-### `packages/vector/src/css/matrix.js`
+### `src/css/matrix.js`
 
 ```js
 /** @returns {{m:[a,b,c,d,e,f], decomposed:{tx,ty,rot,sx,sy,skewX}}|null} */
@@ -253,7 +253,7 @@ export function applyToPoint (m, x, y)
 `rot` in degrees clamped to -180..180. `null` for `none`. 3D transforms return the
 flattened 2D projection and the caller emits a diagnostic.
 
-### `packages/vector/src/collect/box.js`
+### `src/collect/box.js`
 
 ```js
 /**
@@ -280,7 +280,7 @@ Coalesce: N background layers sharing a `clipBox` become N entries in one node's
 `fills` array, not N nodes. Uniform borders -> one stroke with per-side weights.
 Per-side differing colors -> `warnings` + caller composes.
 
-### `packages/vector/src/collect/text.js`
+### `src/collect/text.js`
 
 ```js
 /**
@@ -401,7 +401,7 @@ for the side that sees them:
   Figma alike — so a backend that has a stroke primitive can carry the number
   across unchanged.
 
-### `packages/vector/src/collect/image.js`
+### `src/collect/image.js`
 
 ```js
 /** @returns {Promise<{asset:Asset, fill:Paint, warnings:string[]}|null>} */
@@ -428,7 +428,7 @@ markup on **`node.svg`**, with the placement on `node.svgPlacement`. Both emitte
 read `node.svg`; while nobody wrote it, every inline `<svg>` exported as an empty
 group with an `emit.svg.image-no-data` per icon.
 
-### `packages/vector/src/collect/mathml.js`
+### `src/collect/mathml.js`
 
 ```js
 /** @returns {Promise<{asset:Asset, fill:Paint, warnings:Array, fontStyles:Array}|null>} */
@@ -450,7 +450,7 @@ The orchestrator registers them in `doc.styles.text` and keeps transient
 embedding and missing-font diagnostics; they do not create phantom SVD text
 nodes. MathML behavior follows [MathML Core](https://www.w3.org/TR/mathml-core/).
 
-### `packages/vector/src/collect/font.js`
+### `src/collect/font.js`
 
 ```js
 /** Mutates doc.assets and styles.text[*].font; every non-embed is a diagnostic. */
@@ -480,7 +480,7 @@ no bytes a page can hand over and stay `declareFonts`' story. The fixture is
 `demo/vector.html` -> `fx-font`, whose family name exists nowhere installed and
 whose baseline was measured on a render page with no stylesheets at all.
 
-### `packages/vector/src/paint.js`
+### `src/paint.js`
 
 ```js
 /**
@@ -511,7 +511,7 @@ transform, `opacity < 1`, is text, or is replaced. Everything else is pass-throu
 is flattened when it has <= 1 child. **`opacity < 1` always forces a `group`**, even
 with a single child.
 
-### `packages/vector/src/emit/svg-flat.js`
+### `src/emit/svg-flat.js`
 
 ```js
 /**
@@ -596,7 +596,7 @@ consumers built on that sentence. What the emitter does:
   regression accepted as a product decision**, recorded in
   `test/vector-baselines.json` under `_acceptedRegressions`.
 
-### `packages/vector/src/emit/figma-json.js`
+### `src/emit/figma-json.js`
 
 ```js
 /** @param {SVDDocument} doc @returns {FigmaPayload} */
@@ -691,7 +691,7 @@ as `font-feature-settings`); `-webkit-text-stroke` when the runs of a block
 disagree, because a Figma stroke is per-NODE and applying it would contour glyphs
 the page does not contour; and per-range baseline shift.
 
-### `packages/vector/src/index.js`
+### `src/index.js`
 
 ```js
 /**
@@ -845,7 +845,7 @@ of them survives a paste. See the TEXT block under `emit/figma-json.js`.
 ## One engine per product
 
 This engine describes a page so it can be EDITED: SVG and Figma. `@zumer/snapdom-pdf`
-(`packages/pdf`) promises something else — a page that looks exactly like the screen,
+(its own repository, `zumerlab/snapdom-pdf`) promises something else — a page that looks exactly like the screen,
 with its text selectable — and gets that from the core's own svg engine, where the
 browser itself paints the pixels. **Neither package imports the other, and a PDF is
 never made from two engines** (founder decision, 2026-11-22).
@@ -865,7 +865,7 @@ That was reached the long way, and the route is worth keeping:
   borders, when MEASURED the weight of a PDF is in its text (a document went from
   313 kB to 88 kB with the svg engine alone, once the PDF plugin painted its text as
   glyphs). The backend was removed; its last version is `packages/pdf/src/svd-pdf.js`
-  at `acaff7d7`.
+  at `acaff7d7` of `zumerlab/snapdom`.
 
 What crossed from here to the PDF plugin, and stays there as its own code, is small:
 the WOFF2 reader, and the rule for when a font file really holds the glyphs a page

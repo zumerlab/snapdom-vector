@@ -7,3 +7,8 @@ out/
 bench/
 *.tgz
 .DS_Store
+# Assistant instructions and editor settings stay local, as in zumerlab/snapdom.
+CLAUDE.md
+AGENTS.md
+.claude/
+.vscode/

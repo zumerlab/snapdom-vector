@@ -7,7 +7,7 @@ fixtures and its demos with it. What is here tests the vector path.
 
 | | file | asserts | against |
 |---|---|---|---|
-| **vector** | `test/verify-vector.mjs` | `packages/vector`, `packages/svd`, the Figma payload | the **live DOM**, plus recorded baselines |
+| **vector** | `test/verify-vector.mjs` | `src/`, `svd/`, the Figma payload | the **live DOM**, plus recorded baselines |
 | **h2d** | `test/verify-h2d.mjs` | the html-to-design channel | a recorded capture from the official extension |
 | **plugin** | `test/verify-plugin.mjs` | v3 option precedence, export hooks, capture isolation and cleanup | the mounted v3 build and local fixtures |
 | **MathML** | `test/verify-mathml.mjs` | native math content, geometry, fonts, exclusions and capture cleanup | browser layout and actual public SVG exports |
@@ -27,6 +27,7 @@ npm run test:h2d          just test/verify-h2d.mjs
 npm run test:plugin       just the v3 plugin integration checks
 npm run test:mathml       native MathML regressions in Chromium
 npm run test:vector:update   re-record the vector baselines — read the rules below first
+npm run test:next          all suites against ../snapdom, a built checkout of the core
 npm run demo              serve.mjs on its own, for the browser
 ```
 
@@ -84,7 +85,7 @@ is both, so the mount is not shared:
 
 | mount | default directory | override | who imports it |
 |---|---|---|---|
-| `/snapdom-v2/` | `../../snapdom` | `SNAPDOM_V2_DIR` (or `SNAPDOM_DIR`) | `demo/capture-check.html` |
+| `/snapdom-v2/` | `../snapdom-v2` | `SNAPDOM_V2_DIR` (or `SNAPDOM_DIR`) | `demo/capture-check.html` |
 | `/snapdom-v3/` | `node_modules/@zumer/snapdom` (the pinned release) | `SNAPDOM_V3_DIR` | `demo/vector.html`, `figma.html`, `challenges.html`, `h2d.html`, `destinos.html`, `hybrid-probe.html`, `paste-html.html`, `test/fixtures/vector.html`, `test/spike-clone.html` |
 
 The rule for a new page is what it asks the engine for, not which package it demos:
@@ -229,7 +230,7 @@ so a throwaway script against any URL is about ten lines:
 ```js
 import { loadChromium, instrument, openFixture, check, report } from './test/harness.mjs'
 
-const chromium = await loadChromium(process.cwd())
+const chromium = await loadChromium()
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 const { errors } = instrument(page)
@@ -257,7 +258,7 @@ and that went to the PDF repository with the product it served.
 | layer | exports |
 |---|---|
 | reporting | `results`, `setFixture`, `check`, `near`, `fmt`, `angleDelta`, `summarize`, `report`, `resetResults`, `currentFixture` |
-| browser | `loadChromium(root)`, `instrument(page)`, `openFixture(page, url, opts)`, `livePixels(browser, url, selector, opts)`, `PROBES`, `clearArtifacts(dir)` |
+| browser | `loadChromium()`, `instrument(page)`, `openFixture(page, url, opts)`, `livePixels(browser, url, selector, opts)`, `PROBES`, `clearArtifacts(dir)` |
 
 `check(name, ok, detail)` records **and** prints, and returns the coerced boolean so a
 caller can skip dependent checks. `summarize()` returns `{passed, failed, cases}` —
