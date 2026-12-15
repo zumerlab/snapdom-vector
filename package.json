@@ -1,6 +1,6 @@
 {
   "name": "@zumer/snapdom-vector",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Editable SVG and Figma clipboard export for SnapDOM",
   "type": "module",
   "scripts": {
