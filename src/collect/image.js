@@ -344,7 +344,7 @@ function placeObject (fit, position, natural, box) {
 
 // ——— bytes ———
 
-function bytesToBase64 (bytes) {
+export function bytesToBase64 (bytes) {
   let binary = ''
   const CHUNK = 0x8000
   for (let i = 0; i < bytes.length; i += CHUNK) {
@@ -391,8 +391,15 @@ function sniffMime (bytes) {
   return 'application/octet-stream'
 }
 
-async function fetchBytes (url, timeout) {
-  if (url.startsWith('data:')) return parseDataUri(url)
+export async function fetchBytes (url, timeout) {
+  // Embedded images and backgrounds work even under connect-src 'none'.
+  // Leave unusual encodings the local decoder cannot read to the browser.
+  if (url.startsWith('data:')) {
+    // A fragment addresses the image. It is not part of its encoded bytes.
+    const hash = url.indexOf('#')
+    const parsed = parseDataUri(hash < 0 ? url : url.slice(0, hash))
+    if (parsed) return parsed
+  }
   const controller = typeof AbortController === 'function' ? new AbortController() : null
   const timer = controller && timeout > 0 ? setTimeout(() => controller.abort(), timeout) : null
   try {

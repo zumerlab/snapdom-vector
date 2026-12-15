@@ -222,6 +222,21 @@ try {
     icon.firstElementChild.style.maskImage = 'none'
     icon.insertAdjacentHTML('afterbegin', '<style>rect { mask-image:linear-gradient(black, transparent) }</style>')
     test('embedded SVG stylesheet preserves mask longhands', (await markup()).includes('mask-position: 10px 20px'))
+
+    // Keep CSP last. Removing the meta element cannot relax it for later checks.
+    const bg = document.createElement('div')
+    const circle = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><circle cx="4" cy="4" r="4"/></svg>')
+    const tile = document.createElement('canvas').toDataURL()
+    bg.style.cssText = `width:8px;height:8px;background-image:url("${circle}#icon"),url("${tile}")`
+    holder.appendChild(bg)
+    const captured = await snapdom(bg, { plugins: [vector({ silent: true })] })
+    const policy = document.createElement('meta')
+    policy.httpEquiv = 'Content-Security-Policy'
+    policy.content = "connect-src 'none'; img-src data: blob:"
+    document.head.appendChild(policy)
+    const assets = Object.values((await captured.toVector()).assets)
+    test('data: backgrounds with a fragment stay editable and embedded when CSP blocks fetch',
+      assets.some(a => a.markup?.includes('<circle')) && assets.some(a => a.data?.startsWith('data:image/png;base64,')))
     holder.remove()
     style.remove()
     return checks

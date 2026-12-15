@@ -72,7 +72,7 @@ import { collectBox, resolveLayerRect } from './collect/box.js'
 import { parseShadows } from './css/shadow.js'
 import { parseColor } from './css/color.js'
 import { collectText } from './collect/text.js'
-import { collectImage, svgBackgroundAsset, looksLikeSvg } from './collect/image.js'
+import { collectImage, svgBackgroundAsset, looksLikeSvg, bytesToBase64, fetchBytes } from './collect/image.js'
 import { collectMathML } from './collect/mathml.js'
 import { collectFonts } from './collect/font.js'
 import { svdToSvg, rasterFilterPlan } from './emit/svg-flat.js'
@@ -788,15 +788,6 @@ function applyImage (st, id, node, result) {
 
 // ——— background images ———
 
-function bytesToBase64 (bytes) {
-  let binary = ''
-  const CHUNK = 0x8000
-  for (let i = 0; i < bytes.length; i += CHUNK) {
-    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK))
-  }
-  return btoa(binary)
-}
-
 function absoluteUrl (url) {
   try {
     return new URL(url, typeof location !== 'undefined' ? location.href : undefined).href
@@ -808,30 +799,6 @@ function absoluteUrl (url) {
 function mimeFromUrl (url) {
   const m = /\.([a-z0-9]+)(?:$|[?#])/i.exec(String(url).split(/[?#]/)[0])
   return (m && EXT_MIME[m[1].toLowerCase()]) || ''
-}
-
-async function fetchBytes (url, timeout) {
-  const controller = typeof AbortController === 'function' ? new AbortController() : null
-  const timer = controller && timeout > 0 ? setTimeout(() => controller.abort(), timeout) : null
-  try {
-    // force-cache: the page already downloaded this image, so the HTTP cache
-    // should answer without a second trip to the network.
-    const res = await fetch(url, {
-      signal: controller ? controller.signal : undefined,
-      cache: 'force-cache',
-    })
-    if (!res.ok) return null
-    const bytes = new Uint8Array(await res.arrayBuffer())
-    const declared = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
-    const mime = declared && declared !== 'application/octet-stream'
-      ? declared
-      : (mimeFromUrl(url) || 'application/octet-stream')
-    return { bytes, mime }
-  } catch {
-    return null
-  } finally {
-    if (timer) clearTimeout(timer)
-  }
 }
 
 /**
@@ -887,7 +854,9 @@ async function loadBackgroundAsset (url, st) {
   const svgWarnings = []
   const fetched = await fetchBytes(url, ctx.fetchTimeout)
 
-  const mime = fetched ? fetched.mime : (mimeFromUrl(url) || 'application/octet-stream')
+  const mime = fetched && fetched.mime !== 'application/octet-stream'
+    ? fetched.mime
+    : (mimeFromUrl(url) || 'application/octet-stream')
   let data = null
   if (fetched) {
     if (fetched.bytes.length > ctx.maxAssetBytes) {
