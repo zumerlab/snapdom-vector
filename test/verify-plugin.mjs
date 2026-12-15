@@ -255,6 +255,15 @@ try {
       left.asset.id !== scaled.asset.id && left.asset.w === 4 && scaled.asset.w === 2 && scaled.fill.crop.x === 1)
     test('a new capture collects its own bitmap', (await collectImage(photos[0], getComputedStyle(photos[0]))).asset !== left.asset)
 
+    // Start collection in the very turn that replaces a loaded image.
+    // An unresolved currentSrc may still point to the previous bitmap.
+    bitmap.width = 8
+    const replacement = bitmap.toDataURL()
+    photos[0].src = replacement
+    const replaced = await collectImage(photos[0], getComputedStyle(photos[0]), imageCtx)
+    test('a pending inline replacement uses the new bytes and natural size',
+      replaced.asset.data === replacement && replaced.asset.w === 8 && replaced.fill.crop.w === 2)
+
     // Keep CSP last. Removing the meta element cannot relax it for later checks.
     const bg = document.createElement('div')
     const circle = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><circle cx="4" cy="4" r="4"/></svg>')

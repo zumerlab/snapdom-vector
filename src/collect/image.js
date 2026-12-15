@@ -1430,7 +1430,22 @@ export async function collectImage (el, cs, ctx = {}) {
   let fit = (cs && cs.objectFit) || 'fill'
 
   if (tag === 'IMG') {
-    const src = el.currentSrc || el.src || ''
+    // The core can just have replaced src with a smaller inline bitmap.
+    // Until it loads, Firefox can still select the previous image and WebKit
+    // can report zero natural dimensions. Never wait on a remote resource.
+    const pending = !el.complete && el.loading !== 'lazy' && !el.srcset && el.src.startsWith('data:')
+    if (pending) {
+      await new Promise(resolve => {
+        const done = () => {
+          el.removeEventListener('load', done)
+          el.removeEventListener('error', done)
+          resolve()
+        }
+        el.addEventListener('load', done)
+        el.addEventListener('error', done)
+      })
+    }
+    const src = pending ? el.src : el.currentSrc || el.src || ''
     if (!src) {
       warnings.push('image: <img> has no resolved source; an empty placeholder was emitted.')
       collected = {
