@@ -139,11 +139,10 @@ function faceRecord (props, base) {
  * `cssRules`, and those sheets are exactly where webfont rules live, so the
  * hrefs come back for `refetchFaces` to read over HTTP instead.
  */
-function readFaceRules () {
+function readFaceRules (doc, fontSheet) {
   const rules = []
   const blocked = []
-  const sheets = typeof document !== 'undefined' && document.styleSheets ? document.styleSheets : []
-  const base = typeof document !== 'undefined' ? document.baseURI : undefined
+  const base = doc.baseURI
   const walk = (list, sheetBase) => {
     for (const rule of list) {
       if (rule.type === 5 || (rule.style && typeof rule.cssText === 'string' && /^@font-face/.test(rule.cssText))) {
@@ -165,7 +164,11 @@ function readFaceRules () {
       }
     }
   }
-  for (const sheet of sheets) {
+  // Prefer the bytes this capture already holds when face matching ties.
+  // Keep the cascade order of every other sheet for the remaining faces.
+  if (fontSheet) walk(fontSheet.cssRules, base)
+  for (const sheet of doc.styleSheets) {
+    if (sheet === fontSheet) continue
     const sheetBase = sheet.href || base
     try {
       walk(sheet.cssRules, sheetBase)
@@ -342,8 +345,9 @@ function pointsByStyle (doc, markupTextUses = []) {
  * @param {object} st  the assemble state: `{doc, ctx}` and the report plumbing
  * @param {(st: object, nodeId: string|null, code: string, grade: string,
  *   message: string, severity?: string) => void} report  `index.js`'s own
+ * @param {CSSStyleSheet|null} fontSheet  mounted faces from this capture
  */
-export async function collectFonts (st, report) {
+export async function collectFonts (st, report, fontSheet) {
   const { doc, ctx } = st
   const styles = doc.styles.text
   const styleIds = Object.keys(styles)
@@ -371,7 +375,7 @@ export async function collectFonts (st, report) {
   }
   if (!groups.size) return
 
-  const { rules, blocked } = readFaceRules()
+  const { rules, blocked } = readFaceRules(ctx.rootEl.ownerDocument, fontSheet)
   const byFamily = new Map()
   const index = (list) => {
     for (const rule of list) {
@@ -397,7 +401,7 @@ export async function collectFonts (st, report) {
     })
   }
 
-  const assetByUrl = new Map()
+  const assetByFace = new Map()
 
   for (const group of groups.values()) {
     const { family, weight, italic, styleIds: members } = group
@@ -442,26 +446,19 @@ export async function collectFonts (st, report) {
     // made, the document declared a single 400 face, and every bold line was drawn
     // with the regular instance squeezed into the bold line's measured width.
     // MEASURED on such a page: 13.5% of the pixels of a two-line card.
-    const faceKey = (url) => `${url}\n${rule.weight || ''}\n${rule.style || ''}`
+    // A single embedded rule can also match several requested weights.
+    // Key by the rule object so the data URI never becomes a large string key.
+    let faceKey, assetId
     for (const cand of sources) {
-      if (/^data:/i.test(cand.url)) {
-        bytes = dataUriBytes(cand.url)
-        fromUrl = 'an inline data: URI'
-        inline = true
-      } else if (assetByUrl.has(faceKey(cand.url))) {
-        bytes = null
-        fromUrl = cand.url
-        inline = false
-        break
-      } else {
-        bytes = await fetchFontBytes(cand.url, ctx.fetchTimeout)
-        fromUrl = cand.url
-        inline = false
-      }
+      fromUrl = cand.url
+      inline = /^data:/i.test(fromUrl)
+      faceKey = inline ? rule : `${fromUrl}\n${rule.weight || ''}\n${rule.style || ''}`
+      assetId = assetByFace.get(faceKey)
+      if (assetId) break
+      bytes = inline ? dataUriBytes(fromUrl) : await fetchFontBytes(fromUrl, ctx.fetchTimeout)
       if (bytes) break
     }
 
-    let assetId = !inline && fromUrl ? assetByUrl.get(faceKey(fromUrl)) : undefined
     if (!assetId) {
       if (!bytes || !bytes.length) {
         report(st, null, 'assets.font-fetch-failed', 'A',
@@ -513,10 +510,10 @@ export async function collectFonts (st, report) {
         if (names.sub) asset.nameTable['17'] = names.sub
       }
       doc.assets[assetId] = asset
-      if (!inline && fromUrl) assetByUrl.set(faceKey(fromUrl), assetId)
+      assetByFace.set(faceKey, assetId)
       report(st, null, 'assets.font-embedded', 'E',
         `${label} travels in the document: ${Math.round(bytes.length / 1024)} kB of ${mime} fetched from ` +
-        `${fromUrl}, serving ${members.length} text style(s). Every line in those styles now carries ` +
+        `${inline ? 'an inline data: URI' : fromUrl}, serving ${members.length} text style(s). Every line in those styles now carries ` +
         'textLength pinned to the advances this exact binary measures, and a standalone emit renders them ' +
         'without depending on the viewer\'s installed fonts. The cost is the bytes: the file travels ' +
         'WHOLE (no subsetter here — a wrong one corrupts glyphs silently), and embedFonts:false refuses ' +

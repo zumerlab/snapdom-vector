@@ -2971,7 +2971,7 @@ async function assemble (element, capture, options, startedAt, handoff, elementI
   // After every text style exists and before `declareFonts`, which then declares
   // only what is STILL not embedded. Inside the mount like the raster pass above,
   // because this is the other collector that is allowed to await.
-  if (options.embedFonts !== false) await collectFonts(st, report)
+  if (options.embedFonts !== false) await collectFonts(st, report, capture.fontSheet)
   declareFonts(st)
   declareTracking(st)
   declareDrift(st, drift)

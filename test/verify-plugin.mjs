@@ -79,7 +79,19 @@ try {
     const pub = await snapdom(el, { plugins: [publicModule.vector({ exclude: '#plugin-drop', mode: 'replica' })] })
     test('the public plugin adds toVector and toFigma and nothing else',
       typeof pub.toVector === 'function' && typeof pub.toFigma === 'function' && pub.toVectorSvg === undefined && pub.toVectorFigmaClipboard === undefined)
-    const publicSvg = await pub.toVector()
+    // Losing the network after capture must not lose an already embedded face.
+    const originalFetch = window.fetch
+    let publicSvg, fontRequests = 0
+    try {
+      window.fetch = async (url, ...args) => {
+        if (!String(url.url || url).includes('/demo/fonts/Inter-400.ttf')) return originalFetch(url, ...args)
+        fontRequests++
+        throw new Error('Offline after capture')
+      }
+      publicSvg = await pub.toVector()
+    } finally { window.fetch = originalFetch }
+    test('toVector() reuses the captured font offline without fetching it again',
+      !fontRequests && publicSvg.includes('data:font/ttf;base64,') && publicSvg.includes('textLength='), `${fontRequests} font requests`)
     test('toVector() returns a standalone SVG string', typeof publicSvg === 'string' && /^\s*(<\?xml[^>]*>\s*)?<svg/.test(publicSvg) && !publicSvg.includes('foreignObject'), publicSvg.slice(0, 40))
     test('toVector() keeps the text and honours the factory exclude', publicSvg.includes('Keep this sentence') && !publicSvg.includes('Drop this sentence'))
     test('a call-time exclude wins over the factory default', (await pub.toVector({ exclude: [] })).includes('Drop this sentence'))

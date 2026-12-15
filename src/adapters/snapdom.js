@@ -496,6 +496,7 @@ function laysOut (el, rect) {
  * @property {Map<Node, Node>} nodeMap  clone node -> source node
  * @property {() => void} unmount  idempotent; removes the host and the injected <style>
  * @property {CloneDrift} drift    the mounted clone measured against its live source
+ * @property {CSSStyleSheet|null} fontSheet  the mounted sheet with this capture’s embedded faces
  * @property {boolean} classPrefixExact  false when `classPrefixCSS` could not be cut
  *   out of `classCSS` and the mount ran on the suppressor alone. See `classPrefixFrom`.
  * @property {number} defusedShadowHosts  custom elements the browser upgraded on
@@ -892,6 +893,7 @@ export function mountClone (handoff) {
     nodeMap,
     unmount,
     drift,
+    fontSheet: fontsCSS ? style.sheet : null,
     classPrefixExact: prefix.exact,
     defusedShadowHosts: defused.length,
     restoredRootPaint,
