@@ -39,6 +39,8 @@ Register it per capture, as above. `snapdom.plugins(vector())` registers it for 
 
 Keep the source element connected and laid out until the export finishes. An element with `display: none` has no layout box to measure and causes an error.
 
+Make edits and redactions with `afterClone` or `exclude`. If another plugin rewrites `dataURL` in `afterRender`, `toVector()` and `toFigma()` reject because the editable clone may still contain the original content. Other SnapDOM exports remain available.
+
 Everything about the capture stays on the `snapdom()` call: `scale`, `dpr`, `backgroundColor` and the rest are read before the plugin runs.
 
 ## `toVector()`

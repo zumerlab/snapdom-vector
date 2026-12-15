@@ -139,6 +139,38 @@ try {
     test('inline exclusions remove text from SVG', !inlineSvg.includes('PRIVATE_SENTINEL') && inlineSvg.includes('PUBLIC_SENTINEL'))
     const inlineH2d = await inlineResult.toVectorFigmaClipboard({ vectorFallback: false })
     test('inline exclusions remove text from Figma clipboard', !inlineH2d.json.includes('PRIVATE_SENTINEL') && inlineH2d.json.includes('PUBLIC_SENTINEL'))
+    // A late rewrite changes the SVG, leaving the clone with the original text.
+    // Neither public export may deliver that clone, in either plugin order.
+    const editable = publicModule.vector()
+    const redact = {
+      name: 'redact',
+      afterRender (ctx) {
+        ctx.dataURL = ctx.dataURL.replace('PRIVATE_SENTINEL', 'REMOVED')
+        ctx.svgString = ctx.svgString.replace('PRIVATE_SENTINEL', 'REMOVED')
+      },
+    }
+    let writes = 0
+    navigator.clipboard.write = async () => { writes++ }
+    try {
+      for (const plugins of [[editable, redact], [redact, editable]]) {
+        const shot = await snapdom(inline, { plugins })
+        const outputs = await Promise.allSettled([shot.toVector(), shot.toFigma()])
+        test(`redaction with ${plugins[0].name} first preserves only the final artifact`,
+          shot.url.includes('REMOVED') && !shot.url.includes('PRIVATE_SENTINEL') &&
+          outputs.every(o => o.status === 'rejected' && /afterRender.*afterClone/.test(o.reason.message)))
+      }
+      test('a rejected Figma export never starts a clipboard write', writes === 0)
+    } finally { delete navigator.clipboard.write }
+
+    const safe = await snapdom(inline, { plugins: [editable, {
+      name: 'edit-clone',
+      afterClone (ctx) { ctx.clone.firstElementChild.textContent = 'REMOVED' },
+      afterRender (ctx) { return ctx.dataURL },
+    }] })
+    const safeSvg = await safe.toVector()
+    test('a clone edit and read-only render hook still allow editable output',
+      safeSvg.includes('REMOVED') && !safeSvg.includes('PRIVATE_SENTINEL'))
+
     // The text of an inline element belongs to its block's text node, so a gradient clipped to it has to reach those runs.
     const priced = document.createElement('p')
     priced.style.cssText = 'margin:0;padding:8px;font:bold 32px Arial;color:#111827;background:white'

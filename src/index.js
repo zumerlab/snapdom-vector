@@ -2410,9 +2410,33 @@ export function vector (options = {}) {
       // (`engines/svg.js` assembles the CSS before the hook runs).
       if (handoff) handoff.baseCSS = state.baseCSS || ''
       state.options.__vectorHandoff = handoff
+      // A preceding afterRender can already have replaced both svgString and
+      // dataURL by the time our own hook would run. Observe the renderer's
+      // first assignment, restoring a plain field before any afterRender.
+      if (state.plugins.some(p => typeof p.afterRender === 'function')) {
+        Object.defineProperty(state, 'dataURL', {
+          configurable: true,
+          set (value) {
+            Object.defineProperty(state, 'dataURL', { configurable: true, writable: true, enumerable: true, value })
+            handoff.renderURL = value
+          },
+        })
+      }
     },
 
     defineExports (captureCtx) {
+      const handoff = captureCtx.__vectorHandoff
+      if (handoff?.renderURL !== undefined) {
+        const changed = handoff.renderURL !== captureCtx.export.url
+        delete handoff.renderURL
+        if (changed) {
+          // Throw before the public Figma wrapper starts a clipboard write.
+          const reject = () => {
+            throw new Error('[snapdom-vector] afterRender changed the SVG. Use afterClone or exclude to apply edits to vector exports.')
+          }
+          return { vector: reject, vectorSvg: reject, vectorFigmaClipboard: reject }
+        }
+      }
       // Only collisions need snapshots. Never traverse the whole capture context:
       // it owns the clone and maps, and export hooks share its option references.
       const captured = new Map(Object.keys(options).map(key => [key, snapshotOption(captureCtx && captureCtx[key])]))
