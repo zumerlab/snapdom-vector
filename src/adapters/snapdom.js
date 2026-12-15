@@ -170,24 +170,23 @@ const SYNTH = 'data-snapdom-vector-synth'
 const PSEUDO_SUPPRESS =
   '[data-snapdom-has-after]::after,[data-snapdom-has-before]::before{content:none!important;display:none!important}'
 
-/** One scoped `::marker`/`::first-line` rule, as `pseudo.js:460` writes them. */
-const SCOPED_PSEUDO_RE = /^\[data-sd-p\d+\]::(?:marker|first-line)\{[^}]*\}/
+/** The optional placeholder rule can precede every numbered pseudo rule. */
+const SCOPED_PSEUDO_RE = /^\[data-sd-p(?:h\]::placeholder|\d+\]::(?:marker|first-line))\{[^}]*\}/
 
 /**
  * `classPrefixCSS` back out of `classCSS`.
  *
  * The mount needs the front half of snapdom's CSS and must not have the back
- * half. `prepare.js:133-134` builds the string as
+ * half. `prepare.js` builds the string as
  *
- *   classCSS = shadowScopedCSS + PSEUDO_SUPPRESS + __pseudoCSS + `.c1{…}.c2{…}…`
- *              └───────────────── classPrefixCSS ─────────────┘
+ *   classCSS = shadowScopedCSS + PSEUDO_SUPPRESS + placeholder + __pseudoCSS + `.c1{…}.c2{…}…`
+ *              └───────────────── classPrefixCSS ───────────────────────────┘
  *
  * and the boundary is findable exactly, without parsing CSS or guessing: the
- * middle term is a fixed literal, and the third is a run of rules with one
- * grammar (`[data-sd-pN]::marker{…}`). Everything after that run is the
- * generated per-node style snapshots, which are the rules that must NOT be
- * injected — mounting those on top of the page's cascade freezes used widths and
- * re-wraps text (measured: fx-table's pixel diff 2.071 → 10.254).
+ * suppressor is fixed and the scoped pseudo rules have known selectors.
+ * The remaining per-node style snapshots must stay out of the mount to avoid
+ * overriding the original cascade. Those snapshots would freeze used widths and
+ * re-wrap text (measured: fx-table's pixel diff 2.071 → 10.254).
  *
  * `exact:false` means the anchor was not found — a snapdom whose suppressor
  * string moved. The caller declares that rather than guessing a boundary: the

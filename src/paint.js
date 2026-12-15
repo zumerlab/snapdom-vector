@@ -2558,7 +2558,10 @@ function mountControlText (el, cs, info, st) {
   if (info.placeholder) {
     let placeholder = null
     try { placeholder = view.getComputedStyle(el, '::placeholder') } catch { /* keep the control's colour */ }
-    if (placeholder && placeholder.color) style.color = placeholder.color
+    if (placeholder && placeholder.color) {
+      style.color = placeholder.color
+      info.opacity = opacityOf(placeholder)
+    }
   }
   if (info.wraps) {
     style.whiteSpace = 'pre-wrap'
@@ -3246,6 +3249,7 @@ function walk (el, st, frameCtx) {
         name: nodeName(el, tag.toLowerCase(), 'text', info.text, pseudo),
         source: { tag: tag.toLowerCase(), path: `${path}::value`, css: {} },
       })
+      textNode.opacity = info.opacity ?? 1
       textNode.abs = { x: r.x - st.rootOrigin.x, y: r.y - st.rootOrigin.y, w: r.w, h: r.h }
       textNode.paint.z = node._kids.length
       Object.defineProperty(textNode, 'el', { value: block, writable: true, configurable: true, enumerable: false })

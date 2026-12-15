@@ -171,6 +171,19 @@ try {
     test('a clone edit and read-only render hook still allow editable output',
       safeSvg.includes('REMOVED') && !safeSvg.includes('PRIVATE_SENTINEL'))
 
+    // The selector's ancestor is outside the capture. Only the core's
+    // placeholder rule can restore this style when the input is remounted.
+    holder.className = 'placeholder-host'
+    style.sheet.insertRule('.placeholder-host input::placeholder { color:#e81327; opacity:.6 }')
+    const field = document.createElement('input')
+    field.placeholder = 'July'
+    holder.appendChild(field)
+    const fieldSvg = await (await snapdom(field, { plugins: [editable] })).toVector()
+    const hint = new DOMParser().parseFromString(fieldSvg, 'image/svg+xml').querySelector('text')
+    test('placeholder text keeps its scoped color and opacity',
+      hint?.textContent === 'July' && hint.getAttribute('fill') === '#e81327' &&
+      Number(hint.closest('[opacity]')?.getAttribute('opacity')) === 0.6)
+
     // The text of an inline element belongs to its block's text node, so a gradient clipped to it has to reach those runs.
     const priced = document.createElement('p')
     priced.style.cssText = 'margin:0;padding:8px;font:bold 32px Arial;color:#111827;background:white'
