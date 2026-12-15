@@ -223,6 +223,38 @@ try {
     icon.insertAdjacentHTML('afterbegin', '<style>rect { mask-image:linear-gradient(black, transparent) }</style>')
     test('embedded SVG stylesheet preserves mask longhands', (await markup()).includes('mask-position: 10px 20px'))
 
+    // Collection starts every image before awaiting any of them. Two uses of
+    // the same bitmap can crop opposite sides, or even select different densities.
+    const bitmap = document.createElement('canvas')
+    bitmap.width = 4
+    bitmap.height = 2
+    const png = bitmap.toDataURL()
+    const photos = [new Image(2, 2), new Image(2, 2), new Image(2, 2)]
+    photos[0].src = png
+    photos[1].srcset = png + ' 1x'
+    photos[2].srcset = png + ' 2x'
+    photos.forEach((photo, i) => {
+      photo.style.cssText = 'object-fit:cover;object-position:' + (i ? 'right' : 'left')
+      holder.appendChild(photo)
+    })
+    await Promise.all(photos.map(photo => photo.decode()))
+    const imageCtx = { maxAssetBytes: 1 }
+    const decode = window.atob
+    let uses, reads = 0
+    try {
+      window.atob = data => { reads++; return decode(data) }
+      uses = await Promise.all(photos.map(photo => collectImage(photo, getComputedStyle(photo), imageCtx)))
+    } finally { window.atob = decode }
+    const [left, right, scaled] = uses
+    test('concurrent uses decode one bitmap and keep their own placement',
+      reads === 1 && left.asset === right.asset && left.fill.crop.x === 0 && right.fill.crop.x === 2, `${reads} decodes`)
+    test('reused assets retain diagnostics and per-node srcset notes',
+      left.warnings.length === 1 && left.warnings[0] === right.warnings[0] &&
+      !left.fill.notes.includes('srcset-currentsrc') && right.fill.notes.includes('srcset-currentsrc'))
+    test('different densities retain their own natural size',
+      left.asset.id !== scaled.asset.id && left.asset.w === 4 && scaled.asset.w === 2 && scaled.fill.crop.x === 1)
+    test('a new capture collects its own bitmap', (await collectImage(photos[0], getComputedStyle(photos[0]))).asset !== left.asset)
+
     // Keep CSP last. Removing the meta element cannot relax it for later checks.
     const bg = document.createElement('div')
     const circle = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><circle cx="4" cy="4" r="4"/></svg>')

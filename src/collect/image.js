@@ -1180,7 +1180,7 @@ export function looksLikeSvg (bytes, url, mime) {
  * @param {{bytes: Uint8Array, mime: string}|null} fetched  already downloaded by
  *   the SVG probe, so the file is not requested twice.
  */
-async function bitmapAsset (el, src, ctx, warnings, fetched) {
+function bitmapAsset (el, src, ctx, warnings, fetched) {
   const nw = el.naturalWidth || 0
   const nh = el.naturalHeight || 0
   const id = nextAssetId(ctx, seedFromSrc(src, 'img'))
@@ -1440,21 +1440,28 @@ export async function collectImage (el, cs, ctx = {}) {
         notes: ['no-source'],
       }
     } else {
-      const cached = cache.get(src)
-      if (cached) {
-        // The grade travels with the asset, so its reason has to travel too: a
-        // second node graded 'O' with no diagnostic is exactly what the schema
-        // rejects, and rightly.
-        warnings.push(...cached.warnings)
-        collected = { ...cached, notes: [...cached.notes, 'asset-reused'] }
-      } else {
-        const before = warnings.length
-        // srcset means `src` and `currentSrc` disagree; the paint has to describe
-        // the file the browser actually chose.
-        if (el.srcset || (el.parentElement && el.parentElement.tagName === 'PICTURE')) {
-          notes.push('srcset-currentsrc')
+      if (el.srcset || (el.parentElement && el.parentElement.tagName === 'PICTURE')) {
+        notes.push('srcset-currentsrc')
+      }
+      // Publish the read before yielding. All images in a capture start together.
+      let source = cache.get(src)
+      if (!source) {
+        source = { pending: fetchBytes(src, timeout) }
+        cache.set(src, source)
+      }
+      const fetched = await source.pending
+      if (source.bitmap) {
+        collected = source.bitmap
+        // The bytes are identical across srcset densities, but the asset and
+        // its crop are expressed in each element's natural coordinate system.
+        const w = el.naturalWidth, h = el.naturalHeight
+        if (w !== collected.natural.w || h !== collected.natural.h) {
+          const id = nextAssetId(ctx, seedFromSrc(src, 'img'))
+          collected = { ...collected, asset: { ...collected.asset, id, w, h }, natural: { w, h } }
         }
-        const fetched = await fetchBytes(src, timeout)
+        warnings.push(...source.warnings)
+        notes.push('asset-reused')
+      } else {
         // One spelling of "is this an SVG?" for both sources: a `Content-Type`
         // when the transfer gave a real one, the bytes when it did not (a CDN
         // that answers `application/octet-stream` used to send an icon down the
@@ -1467,9 +1474,14 @@ export async function collectImage (el, cs, ctx = {}) {
           warnings.push(`image: ${src} is an SVG whose bytes are unreachable (CORS); it was rasterized instead of vectorized.`)
         }
         // Falls through when the SVG did not parse, which is a raster job again.
-        if (!collected) collected = await bitmapAsset(el, src, ctx, warnings, looksSvg ? null : fetched)
-        collected = { ...collected, warnings: warnings.slice(before) }
-        cache.set(src, collected)
+        if (!collected) collected = bitmapAsset(el, src, ctx, warnings, looksSvg ? null : fetched)
+        // Publish synchronously before the next reader resumes. SVG viewport
+        // and ids, EXIF readback and failed loads belong to each element.
+        if (!looksSvg && collected.asset.origin === 'original-bytes') {
+          source.bitmap = collected
+          source.warnings = warnings.slice()
+          source.pending = null
+        } else if (cache.get(src) === source) cache.delete(src)
       }
     }
   } else if (tag === 'CANVAS') {
