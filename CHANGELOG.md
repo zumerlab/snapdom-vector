@@ -1,5 +1,21 @@
 # Vector changes
 
+## [1.0.6](https://github.com/zumerlab/snapdom-vector/compare/v1.0.5...v1.0.6)
+
+> 15 December 2026
+
+**Fixes**
+
+- **backgrounds:** decode embedded images locally [`8216ea4`](https://github.com/zumerlab/snapdom-vector/commit/8216ea4f50f0baaad5ea712625615c35cd252455)
+- **fonts:** reuse embedded capture fonts [`aff2230`](https://github.com/zumerlab/snapdom-vector/commit/aff2230847f2a07be2f27c454f77097ac4eec450)
+- **exports:** block stale vector output after SVG edits [`24a5ab6`](https://github.com/zumerlab/snapdom-vector/commit/24a5ab68b8a3647b68e983ed40206f08c1898b62)
+- **controls:** preserve placeholder color and opacity [`faa5928`](https://github.com/zumerlab/snapdom-vector/commit/faa59286db1f8a766ca51b96dfd0d6224f93c905)
+- **images:** wait for pending inline replacements [`236e3bd`](https://github.com/zumerlab/snapdom-vector/commit/236e3bda6cbe63d2fd14356efca1b62c929d2698)
+
+**Performance**
+
+- **images:** share concurrent bitmap reads [`e1f0d9e`](https://github.com/zumerlab/snapdom-vector/commit/e1f0d9eb5786220cf21054c4cc666cb946504045)
+
 ## [1.0.5](https://github.com/zumerlab/snapdom-vector/compare/v1.0.4...v1.0.5)
 
 > 14 December 2026
